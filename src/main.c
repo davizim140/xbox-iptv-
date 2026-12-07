@@ -80,6 +80,7 @@ static void toggle_favourite(const IptvChannel *channel)
 enum { BROWSER_MAX_ENTRIES = 96, BROWSER_NAME_BYTES = 256, BROWSER_PATH_BYTES = 512 };
 typedef struct { char name[BROWSER_NAME_BYTES]; char path[BROWSER_PATH_BYTES]; bool directory; } BrowserEntry;
 static BrowserEntry browser_entries[BROWSER_MAX_ENTRIES];
+static char ui_item_labels[BROWSER_MAX_ENTRIES][BROWSER_NAME_BYTES + 24];
 static uint32_t browser_count;
 static uint32_t browser_selected;
 static bool browser_truncated;
@@ -710,7 +711,6 @@ static void run(uint32_t width, uint32_t height)
             screen == SCREEN_FAVOURITES ? "FAVORITOS" :
             screen == SCREEN_CHANNELS ? "CANAIS" : "CONFIGURACOES";
         const char *ui_items[BROWSER_MAX_ENTRIES];
-        char ui_item_labels[BROWSER_MAX_ENTRIES][BROWSER_NAME_BYTES + 24];
         int ui_item_count = 0;
         int ui_selected = 0;
         const char *ui_status = "";
