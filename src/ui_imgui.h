@@ -9,7 +9,7 @@ extern "C" {
 #endif
 
 int iptv_imgui_init(void);
-void iptv_imgui_frame(uint32_t width, uint32_t height, const char *section, const INPUT_GAMEPAD *gamepad);
+int iptv_imgui_frame(uint32_t width, uint32_t height, int current_screen, const char *section, const INPUT_GAMEPAD *gamepad);
 void iptv_imgui_shutdown(void);
 
 #ifdef __cplusplus
