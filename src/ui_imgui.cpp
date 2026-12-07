@@ -1,0 +1,58 @@
+#include "ui_imgui.h"
+
+#include <imgui.h>
+#include <imgui_impl_xsdk.h>
+
+#include <cstdio>
+
+extern "C" int iptv_imgui_init(void)
+{
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGuiIO &io = ImGui::GetIO();
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
+    io.IniFilename = nullptr;
+
+    ImGui::StyleColorsDark();
+    ImGuiStyle &style = ImGui::GetStyle();
+    style.FontSizeBase = 19.0f;
+    style.WindowRounding = 7.0f;
+    style.FrameRounding = 4.0f;
+    style.Colors[ImGuiCol_WindowBg] = ImVec4(0.055f, 0.067f, 0.09f, 0.94f);
+    style.Colors[ImGuiCol_TitleBg] = ImVec4(0.08f, 0.09f, 0.12f, 1.0f);
+    style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.72f, 0.02f, 0.07f, 1.0f);
+    style.Colors[ImGuiCol_CheckMark] = ImVec4(0.90f, 0.04f, 0.08f, 1.0f);
+
+    if (!ImGui_ImplXsdk_Init()) {
+        ImGui::DestroyContext();
+        return 0;
+    }
+    return 1;
+}
+
+extern "C" void iptv_imgui_frame(uint32_t width, uint32_t height, const char *section)
+{
+    ImGui_ImplXsdk_NewFrame(width, height);
+    ImGui::NewFrame();
+
+    ImGui::SetNextWindowPos(ImVec2((float)width - 330.0f, 18.0f), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(306.0f, 76.0f), ImGuiCond_Always);
+    ImGui::Begin("##iptv_status", nullptr,
+        ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+        ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs |
+        ImGuiWindowFlags_NoFocusOnAppearing);
+    ImGui::TextColored(ImVec4(0.91f, 0.04f, 0.08f, 1.0f), "XBOX IPTV");
+    ImGui::SameLine();
+    ImGui::TextDisabled("| XSDK UI");
+    ImGui::Text("%s", section != nullptr ? section : "INICIO");
+    ImGui::End();
+
+    ImGui::Render();
+    ImGui_ImplXsdk_RenderDrawData(ImGui::GetDrawData());
+}
+
+extern "C" void iptv_imgui_shutdown(void)
+{
+    ImGui_ImplXsdk_Shutdown();
+    ImGui::DestroyContext();
+}
