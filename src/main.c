@@ -611,6 +611,7 @@ static void run(uint32_t width, uint32_t height)
 
     for (;;) {
         INPUT_STATE input = { 0 };
+        gamepad_valid = false;
         if (XamInputGetState(0, 0, &input) == ERROR_SUCCESS) {
             current_gamepad = input.gamepad;
             gamepad_valid = true;
