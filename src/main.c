@@ -606,10 +606,14 @@ static void run(uint32_t width, uint32_t height)
     Screen screen = SCREEN_HOME;
     uint32_t selected = 0;
     uint16_t previous_buttons = 0;
+    INPUT_GAMEPAD current_gamepad = { 0 };
+    bool gamepad_valid = false;
 
     for (;;) {
         INPUT_STATE input = { 0 };
         if (XamInputGetState(0, 0, &input) == ERROR_SUCCESS) {
+            current_gamepad = input.gamepad;
+            gamepad_valid = true;
             const uint16_t buttons = input.gamepad.buttons;
             const uint16_t pressed = (uint16_t)(buttons & (uint16_t)~previous_buttons);
             previous_buttons = buttons;
@@ -704,7 +708,7 @@ static void run(uint32_t width, uint32_t height)
             screen == SCREEN_PLAYLISTS ? "MINHAS LISTAS" :
             screen == SCREEN_FAVOURITES ? "FAVORITOS" :
             screen == SCREEN_CHANNELS ? "CANAIS" : "CONFIGURACOES";
-        iptv_imgui_frame(width, height, section);
+        iptv_imgui_frame(width, height, section, gamepad_valid ? &current_gamepad : NULL);
         xsdk_gpu_resolve(address, width, height, CLEAR_ARGB);
         xsdk_present_end();
     }
