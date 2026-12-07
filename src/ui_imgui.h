@@ -9,7 +9,17 @@ extern "C" {
 #endif
 
 int iptv_imgui_init(void);
-int iptv_imgui_frame(uint32_t width, uint32_t height, int current_screen, const char *section, const INPUT_GAMEPAD *gamepad);
+typedef struct {
+    int screen;
+    int selected;
+    int item_count;
+    const char *heading;
+    const char *status;
+    const char *const *items;
+} IptvUiModel;
+
+void iptv_imgui_frame(uint32_t width, uint32_t height, const IptvUiModel *model,
+    const INPUT_GAMEPAD *gamepad, int *requested_screen, int *action, int *selected_item);
 void iptv_imgui_shutdown(void);
 
 #ifdef __cplusplus
