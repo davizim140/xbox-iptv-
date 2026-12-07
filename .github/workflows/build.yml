@@ -56,6 +56,11 @@ jobs:
           git -C "$RUNNER_TEMP/mbedtls-xenon" checkout --detach 591b04adbec4bc5582649601f4407506a610162b
           git -C "$RUNNER_TEMP/mbedtls-xenon" submodule update --init --recursive
 
+      - name: Fetch pinned ImGui-Xenon backend
+        run: |
+          git clone https://github.com/xenosworks/imgui-xenon.git "$RUNNER_TEMP/imgui-xenon"
+          git -C "$RUNNER_TEMP/imgui-xenon" checkout --detach 66f7e0330c9ad5bf252592f0b2c7c462becd1690
+
       - name: Run native M3U parser tests
         run: |
           cc -std=c17 -Wall -Wextra -Werror -Isrc src/m3u.c tests/test_m3u.c -o /tmp/test_m3u
