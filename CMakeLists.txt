@@ -37,6 +37,7 @@ target_compile_definitions(imgui-xenon PUBLIC IMGUI_DISABLE_DEFAULT_SHELL_FUNCTI
 
 add_executable(xbox-iptv
     src/main.c
+    src/ui_imgui.cpp
     src/m3u.c
     src/http.c
     src/hls.c
