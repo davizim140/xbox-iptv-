@@ -79,6 +79,7 @@ jobs:
           -DXSDK_TOOLCHAIN="${{ github.workspace }}/.xsdk-gcc"
           -DMBEDTLS_XENON_DIR="$RUNNER_TEMP/mbedtls-xenon"
           -DCURL_XENON_DIR="$RUNNER_TEMP/curl-xenon"
+          -DIMGUI_XENON_DIR="$RUNNER_TEMP/imgui-xenon"
           -DCMAKE_BUILD_TYPE=RelWithDebInfo
 
       - name: Build Xbox IPTV XEX
