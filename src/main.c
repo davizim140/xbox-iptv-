@@ -709,7 +709,18 @@ static void run(uint32_t width, uint32_t height)
             screen == SCREEN_PLAYLISTS ? "MINHAS LISTAS" :
             screen == SCREEN_FAVOURITES ? "FAVORITOS" :
             screen == SCREEN_CHANNELS ? "CANAIS" : "CONFIGURACOES";
-        iptv_imgui_frame(width, height, section, gamepad_valid ? &current_gamepad : NULL);
+        const int requested_screen = iptv_imgui_frame(width, height, (int)screen, section,
+            gamepad_valid ? &current_gamepad : NULL);
+        if (requested_screen >= SCREEN_HOME && requested_screen <= SCREEN_SETTINGS &&
+            requested_screen != (int)screen) {
+            screen = (Screen)requested_screen;
+            if (screen == SCREEN_PLAYLISTS) {
+                browser_selecting_drive = true;
+                scan_browser_drives();
+            } else if (screen == SCREEN_SETTINGS) {
+                refresh_network_status();
+            }
+        }
         xsdk_gpu_resolve(address, width, height, CLEAR_ARGB);
         xsdk_present_end();
     }
