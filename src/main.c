@@ -776,7 +776,7 @@ static void run(uint32_t width, uint32_t height)
                     playlist_selected = (uint32_t)selected_item;
                 if (ui_action == 2 && playlist_count > 0)
                     toggle_favourite(&playlist_channels[playlist_selected]);
-                else if (ui_action == 3 && selected_playlist_path[0] != '\\0')
+                else if (ui_action == 3 && selected_playlist_path[0] != '\0')
                     load_playlist_file(selected_playlist_path);
             } else if (screen == SCREEN_FAVOURITES) {
                 if (selected_item >= 0 && (uint32_t)selected_item < favourite_count)
