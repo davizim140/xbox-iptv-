@@ -14,6 +14,7 @@
 #include "xsdk/text.h"
 #include "m3u.h"
 #include "net_playlist.h"
+#include "ui_imgui.h"
 
 enum {
     DISPLAY_BUFFERS = 2,
@@ -698,6 +699,12 @@ static void run(uint32_t width, uint32_t height)
             return;
         }
         draw_frame(width, height, selected, screen);
+        const char *section = screen == SCREEN_HOME ? "INICIO" :
+            screen == SCREEN_LIVE ? "TV AO VIVO" :
+            screen == SCREEN_PLAYLISTS ? "MINHAS LISTAS" :
+            screen == SCREEN_FAVOURITES ? "FAVORITOS" :
+            screen == SCREEN_CHANNELS ? "CANAIS" : "CONFIGURACOES";
+        iptv_imgui_frame(width, height, section);
         xsdk_gpu_resolve(address, width, height, CLEAR_ARGB);
         xsdk_present_end();
     }
@@ -733,7 +740,15 @@ int main(void)
     }
 
     xsdk_log_write("xbox-iptv: display %ux%u", (unsigned)width, (unsigned)height);
+    if (!iptv_imgui_init()) {
+        xsdk_log_write("xbox-iptv: ImGui backend initialization failed");
+        xsdk_present_close();
+        xsdk_text_close();
+        (void)xsdk_gpu_close();
+        return 1;
+    }
     run(width, height);
+    iptv_imgui_shutdown();
     xsdk_present_close();
     xsdk_text_close();
     status = xsdk_gpu_close();
