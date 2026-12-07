@@ -51,9 +51,8 @@ extern "C" int iptv_imgui_frame(uint32_t width, uint32_t height, int current_scr
     const float available = ImGui::GetContentRegionAvail().x;
     const float button_width = (available - 4.0f * ImGui::GetStyle().ItemSpacing.x) / 5.0f;
     for (int i = 0; i < 5; ++i) {
-        if (i == 0)
-            ImGui::Spacing();
-        ImGui::SameLine();
+        if (i != 0)
+            ImGui::SameLine();
         if (current_screen == screens[i])
             ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.72f, 0.02f, 0.07f, 1.0f));
         if (ImGui::Button(labels[i], ImVec2(button_width, 32.0f)))
