@@ -30,8 +30,10 @@ extern "C" int iptv_imgui_init(void)
     return 1;
 }
 
-extern "C" void iptv_imgui_frame(uint32_t width, uint32_t height, const char *section)
+extern "C" void iptv_imgui_frame(uint32_t width, uint32_t height, const char *section, const INPUT_GAMEPAD *gamepad)
 {
+    if (gamepad != nullptr)
+        ImGui_ImplXsdk_ProcessGamepad(gamepad);
     ImGui_ImplXsdk_NewFrame(width, height);
     ImGui::NewFrame();
 
