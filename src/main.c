@@ -14,6 +14,7 @@
 #include "xsdk/text.h"
 #include "m3u.h"
 #include "net_playlist.h"
+#include "ui_imgui.h"
 
 enum {
     DISPLAY_BUFFERS = 2,
@@ -79,6 +80,7 @@ static void toggle_favourite(const IptvChannel *channel)
 enum { BROWSER_MAX_ENTRIES = 96, BROWSER_NAME_BYTES = 256, BROWSER_PATH_BYTES = 512 };
 typedef struct { char name[BROWSER_NAME_BYTES]; char path[BROWSER_PATH_BYTES]; bool directory; } BrowserEntry;
 static BrowserEntry browser_entries[BROWSER_MAX_ENTRIES];
+static char ui_item_labels[BROWSER_MAX_ENTRIES][BROWSER_NAME_BYTES + 24];
 static uint32_t browser_count;
 static uint32_t browser_selected;
 static bool browser_truncated;
@@ -605,10 +607,15 @@ static void run(uint32_t width, uint32_t height)
     Screen screen = SCREEN_HOME;
     uint32_t selected = 0;
     uint16_t previous_buttons = 0;
+    INPUT_GAMEPAD current_gamepad = { 0 };
+    bool gamepad_valid = false;
 
     for (;;) {
         INPUT_STATE input = { 0 };
+        gamepad_valid = false;
         if (XamInputGetState(0, 0, &input) == ERROR_SUCCESS) {
+            current_gamepad = input.gamepad;
+            gamepad_valid = true;
             const uint16_t buttons = input.gamepad.buttons;
             const uint16_t pressed = (uint16_t)(buttons & (uint16_t)~previous_buttons);
             previous_buttons = buttons;
@@ -698,6 +705,93 @@ static void run(uint32_t width, uint32_t height)
             return;
         }
         draw_frame(width, height, selected, screen);
+        const char *section = screen == SCREEN_HOME ? "INICIO" :
+            screen == SCREEN_LIVE ? "TV AO VIVO" :
+            screen == SCREEN_PLAYLISTS ? "MINHAS LISTAS" :
+            screen == SCREEN_FAVOURITES ? "FAVORITOS" :
+            screen == SCREEN_CHANNELS ? "CANAIS" : "CONFIGURACOES";
+        const char *ui_items[BROWSER_MAX_ENTRIES];
+        int ui_item_count = 0;
+        int ui_selected = 0;
+        const char *ui_status = "";
+        if (screen == SCREEN_PLAYLISTS) {
+            ui_item_count = (int)browser_count;
+            ui_selected = (int)browser_selected;
+            for (int i = 0; i < ui_item_count; ++i) {
+                (void)snprintf(ui_item_labels[i], sizeof(ui_item_labels[i]), "%s %.*s",
+                    browser_entries[i].directory ? "[PASTA]" : "[M3U]",
+                    BROWSER_NAME_BYTES - 1, browser_entries[i].name);
+                ui_items[i] = ui_item_labels[i];
+            }
+            ui_status = browser_selecting_drive ? "DISPOSITIVOS USB EXTERNOS" : browser_path;
+        } else if (screen == SCREEN_CHANNELS && playlist_count > 0) {
+            ui_item_count = playlist_count;
+            ui_selected = (int)playlist_selected;
+            for (int i = 0; i < ui_item_count; ++i) ui_items[i] = playlist_channels[i].name;
+            ui_status = selected_playlist_path;
+        } else if (screen == SCREEN_FAVOURITES) {
+            ui_item_count = (int)favourite_count;
+            ui_selected = (int)favourite_selected;
+            for (int i = 0; i < ui_item_count; ++i) ui_items[i] = favourite_channels[i].name;
+            ui_status = "SALVOS NO USB";
+        } else if (screen == SCREEN_LIVE) {
+            ui_status = live_catalogue_status;
+        } else if (screen == SCREEN_SETTINGS) {
+            ui_status = network_link_status;
+        }
+        IptvUiModel ui_model = {
+            (int)screen, ui_selected, ui_item_count, section, ui_status, ui_items
+        };
+        int requested_screen = -1;
+        int ui_action = 0;
+        int selected_item = ui_selected;
+        iptv_imgui_frame(width, height, &ui_model, gamepad_valid ? &current_gamepad : NULL,
+            &requested_screen, &ui_action, &selected_item);
+        if (requested_screen >= SCREEN_HOME && requested_screen <= SCREEN_SETTINGS &&
+            requested_screen != (int)screen) {
+            screen = (Screen)requested_screen;
+            if (screen == SCREEN_PLAYLISTS) {
+                browser_selecting_drive = true;
+                scan_browser_drives();
+            } else if (screen == SCREEN_SETTINGS) {
+                refresh_network_status();
+            }
+        }
+        if (ui_action != 0) {
+            if (screen == SCREEN_PLAYLISTS) {
+                if (selected_item >= 0 && (uint32_t)selected_item < browser_count)
+                    browser_selected = (uint32_t)selected_item;
+                if (ui_action == 1 && browser_count > 0) {
+                    const bool selected_file = !browser_entries[browser_selected].directory && !browser_selecting_drive;
+                    select_browser_entry();
+                    if (selected_file) {
+                        channels_from_live_catalogue = false;
+                        screen = SCREEN_CHANNELS;
+                    }
+                } else if (ui_action == 3) {
+                    if (browser_selecting_drive) scan_browser_drives();
+                    else scan_browser_directory();
+                }
+            } else if (screen == SCREEN_CHANNELS) {
+                if (selected_item >= 0 && playlist_count > 0 && selected_item < playlist_count)
+                    playlist_selected = (uint32_t)selected_item;
+                if (ui_action == 2 && playlist_count > 0)
+                    toggle_favourite(&playlist_channels[playlist_selected]);
+                else if (ui_action == 3 && selected_playlist_path[0] != '\0')
+                    load_playlist_file(selected_playlist_path);
+            } else if (screen == SCREEN_FAVOURITES) {
+                if (selected_item >= 0 && (uint32_t)selected_item < favourite_count)
+                    favourite_selected = (uint32_t)selected_item;
+                if (ui_action == 2 && favourite_count > 0) {
+                    const IptvChannel selected_favourite = favourite_channels[favourite_selected];
+                    toggle_favourite(&selected_favourite);
+                }
+            } else if (screen == SCREEN_LIVE && ui_action == 3) {
+                if (download_live_catalogue()) screen = SCREEN_CHANNELS;
+            } else if (screen == SCREEN_SETTINGS && ui_action == 3) {
+                refresh_network_status();
+            }
+        }
         xsdk_gpu_resolve(address, width, height, CLEAR_ARGB);
         xsdk_present_end();
     }
@@ -733,7 +827,15 @@ int main(void)
     }
 
     xsdk_log_write("xbox-iptv: display %ux%u", (unsigned)width, (unsigned)height);
+    if (!iptv_imgui_init()) {
+        xsdk_log_write("xbox-iptv: ImGui backend initialization failed");
+        xsdk_present_close();
+        xsdk_text_close();
+        (void)xsdk_gpu_close();
+        return 1;
+    }
     run(width, height);
+    iptv_imgui_shutdown();
     xsdk_present_close();
     xsdk_text_close();
     status = xsdk_gpu_close();

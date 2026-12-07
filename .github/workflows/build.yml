@@ -28,6 +28,7 @@ jobs:
           git -C "$RUNNER_TEMP/xsdk" checkout --detach 9e6de98f6b5d737bce0fecd2864edae94bdd2637
 
       - name: Restore XSDK toolchain cache
+        id: xsdk-cache
         uses: actions/cache@v4
         with:
           path: |
@@ -36,6 +37,7 @@ jobs:
           key: xsdk-toolchain-${{ runner.os }}-9e6de98f6b5d737bce0fecd2864edae94bdd2637
 
       - name: Build XSDK PowerPC toolchain
+        if: steps.xsdk-cache.outputs.cache-hit != 'true'
         env:
           PREFIX: ${{ github.workspace }}/.xsdk-gcc
           WORK: ${{ runner.temp }}/xsdk-gcc-work
@@ -56,6 +58,11 @@ jobs:
           git -C "$RUNNER_TEMP/mbedtls-xenon" checkout --detach 591b04adbec4bc5582649601f4407506a610162b
           git -C "$RUNNER_TEMP/mbedtls-xenon" submodule update --init --recursive
 
+      - name: Fetch pinned ImGui-Xenon backend
+        run: |
+          git clone https://github.com/xenosworks/imgui-xenon.git "$RUNNER_TEMP/imgui-xenon"
+          git -C "$RUNNER_TEMP/imgui-xenon" checkout --detach 66f7e0330c9ad5bf252592f0b2c7c462becd1690
+
       - name: Run native M3U parser tests
         run: |
           cc -std=c17 -Wall -Wextra -Werror -Isrc src/m3u.c tests/test_m3u.c -o /tmp/test_m3u
@@ -74,6 +81,7 @@ jobs:
           -DXSDK_TOOLCHAIN="${{ github.workspace }}/.xsdk-gcc"
           -DMBEDTLS_XENON_DIR="$RUNNER_TEMP/mbedtls-xenon"
           -DCURL_XENON_DIR="$RUNNER_TEMP/curl-xenon"
+          -DIMGUI_XENON_DIR="$RUNNER_TEMP/imgui-xenon"
           -DCMAKE_BUILD_TYPE=RelWithDebInfo
 
       - name: Build Xbox IPTV XEX
