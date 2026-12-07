@@ -718,8 +718,9 @@ static void run(uint32_t width, uint32_t height)
             ui_item_count = (int)browser_count;
             ui_selected = (int)browser_selected;
             for (int i = 0; i < ui_item_count; ++i) {
-                (void)snprintf(ui_item_labels[i], sizeof(ui_item_labels[i]), "%s %s",
-                    browser_entries[i].directory ? "[PASTA]" : "[M3U]", browser_entries[i].name);
+                (void)snprintf(ui_item_labels[i], sizeof(ui_item_labels[i]), "%s %.*s",
+                    browser_entries[i].directory ? "[PASTA]" : "[M3U]",
+                    BROWSER_NAME_BYTES - 1, browser_entries[i].name);
                 ui_items[i] = ui_item_labels[i];
             }
             ui_status = browser_selecting_drive ? "DISPOSITIVOS USB EXTERNOS" : browser_path;
